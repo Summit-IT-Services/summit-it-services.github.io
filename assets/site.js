@@ -224,10 +224,3 @@
   vids.forEach(v => io.observe(v));
 })();
 
-// Cloudflare Web Analytics (free, cookie-free), only on the real domain
-(() => {
-  const m = document.querySelector('meta[name="cf-wa"]');
-  if (!m || !/^(www\.)?summititservices\.org$/.test(location.hostname)) return;
-  const s = document.createElement('script'); s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
-  s.setAttribute('data-cf-beacon', JSON.stringify({ token: m.content })); document.body.appendChild(s);
-})();

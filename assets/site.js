@@ -19,8 +19,12 @@
   $$('.filters button').forEach(b => b.onclick = () => {
     $$('.filters button').forEach(x => x.setAttribute('aria-pressed', x === b));
     const c = b.dataset.cat;
+    if (c !== 'all') $('.samples').classList.add('open');
     $$('.samples .wcard').forEach(card => { card.hidden = c !== 'all' && card.dataset.cat !== c; if (!card.hidden) card.classList.add('in'); });
   });
+  // phones: show 6 samples first, the rest on request
+  const more = $('.moreline .more');
+  if (more) more.onclick = () => { $('.samples').classList.add('open'); $$('.samples .wcard').forEach(c => c.classList.add('in')); };
 
   // mobile sticky CTA: show after the hero, hide while the quote form is on screen
   const m = $('.mcta'), hero = $('.hero'), quote = $('#quote');
@@ -41,12 +45,12 @@
 
   // Prices are "from" figures. Typical = published Colorado / US price ranges (see the pricing sources).
   const TIER = {
-    starter: { n: 'One-page website', ours: 650, mk: [1850, 2600], d: [5, 7] },
-    business: { n: 'Business website', ours: 1500, mk: [2500, 7500], d: [14, 21] },
-    store: { n: 'Booking / online-store site', ours: 2400, mk: [4000, 8000], d: [21, 28] },
-    app: { n: 'Web app with logins', ours: 3500, mk: [10000, 25000], d: [28, 42] }
+    starter: { n: 'One-page website', ours: 549, mk: [1850, 2600], d: [5, 7] },
+    business: { n: 'Business website', ours: 1299, mk: [2500, 7500], d: [14, 21] },
+    store: { n: 'Booking / online-store site', ours: 1999, mk: [4000, 8000], d: [21, 28] },
+    app: { n: 'Web app with logins', ours: 2999, mk: [10000, 25000], d: [28, 42] }
   };
-  const AUTO = { '1': { ours: 300, mk: [500, 1500], n: 1 }, '2-3': { ours: 750, mk: [1000, 4500], n: 3 }, '4+': { ours: 1200, mk: [2000, 6000], n: 4 } };
+  const AUTO = { '1': { ours: 249, mk: [500, 1500], n: 1 }, '2-3': { ours: 629, mk: [1000, 4500], n: 3 }, '4+': { ours: 999, mk: [2000, 6000], n: 4 } };
 
   function estimate() {
     const sv = vals('services'), ft = vals('features'), pages = val('pages'), content = val('content'), autos = val('autos') || '1';
@@ -59,18 +63,18 @@
       else if (pages === '1') k = 'starter';
       const t = TIER[k]; lines.push([t.n, t.ours]); ours += t.ours; lo += t.mk[0]; hi += t.mk[1]; d0 = t.d[0]; d1 = t.d[1];
       if (k === 'business' || k === 'store') {
-        if (pages === '6-10') { lines.push(['6–10 pages', 400]); ours += 400; d0 += 3; d1 += 5; }
-        if (pages === '10+') { lines.push(['10+ pages', 900]); ours += 900; d0 += 5; d1 += 10; }
+        if (pages === '6-10') { lines.push(['6–10 pages', 349]); ours += 349; d0 += 3; d1 += 5; }
+        if (pages === '10+') { lines.push(['10+ pages', 749]); ours += 749; d0 += 5; d1 += 10; }
       }
-      if (ft.includes('spanish')) { lines.push(['Spanish version', 300]); ours += 300; d0 += 2; d1 += 4; }
-      if (content === 'help') { lines.push(['Writing + photo help', 250]); ours += 250; d0 += 3; d1 += 5; }
+      if (ft.includes('spanish')) { lines.push(['Spanish version', 249]); ours += 249; d0 += 2; d1 += 4; }
+      if (content === 'help') { lines.push(['Writing + photo help', 199]); ours += 199; d0 += 3; d1 += 5; }
     }
     if (sv.includes('automation')) {
       const a = AUTO[autos] || AUTO['1'];
       lines.push([a.n === 1 ? '1 automation' : (autos + ' automations'), a.ours]); ours += a.ours; lo += a.mk[0]; hi += a.mk[1];
       if (siteWanted) { d1 += 3; } else { d0 = 3; d1 = a.n === 1 ? 7 : a.n * 4; }
     }
-    if (sv.includes('gbp')) { lines.push(['Google Business Profile setup', 150]); ours += 150; lo += 300; hi += 2200; if (!d1) { d0 = 2; d1 = 4; } }
+    if (sv.includes('gbp')) { lines.push(['Google Business Profile setup', 129]); ours += 129; lo += 300; hi += 2200; if (!d1) { d0 = 2; d1 = 4; } }
     const care = sv.includes('care');
     if (!lines.length && care) return { careOnly: true };
     if (!lines.length) return null;
@@ -83,7 +87,7 @@
     const e = estimate();
     if (!e) { out.innerHTML = '<p class="empty">Pick what you need and your estimate appears here: what others usually charge, our price, and how long it takes.</p>'; return; }
     if (e.careOnly) {
-      out.innerHTML = '<div class="row"><span>Care plan</span><b class="big">$39<small style="font-size:.9rem;font-weight:500">/mo</small></b></div><div class="row"><span>Typical elsewhere</span><b class="them">$75–200/mo</b></div><p class="fine">Hosting checks, backups, security updates and small changes every month. Cancel any time.</p>';
+      out.innerHTML = '<div class="row"><span>Care plan</span><b class="big">$29<small style="font-size:.9rem;font-weight:500">/mo</small></b></div><div class="row"><span>Typical elsewhere</span><b class="them">$75–200/mo</b></div><p class="fine">Hosting checks, backups, security updates and small changes every month. Cancel any time.</p>';
       return;
     }
     const save = e.lo ? Math.max(0, Math.round((1 - e.ours / e.lo) * 100)) : 0;
@@ -92,7 +96,7 @@
       '<div class="row"><span>Our estimate</span><b><span class="big">from ' + money(e.ours) + '</span>' + (save >= 10 ? '<br><span class="save">about ' + save + '% under the typical low end</span>' : '') + '</b></div>' +
       '<div class="row"><span>Estimated timeline</span><b>' + e.time + '</b></div>' +
       '<ul class="lines">' + e.lines.map(l => '<li><span>' + l[0] + '</span><span>' + money(l[1]) + '</span></li>').join('') + '</ul>' +
-      '<div class="sup"><b style="color:#fff">Support after launch:</b> 30 days of free fixes. Then ' + (e.care ? 'your care plan from $39/mo (typical $75–200/mo).' : 'an optional care plan from $39/mo, or pay only when you need a change.') + '</div>' +
+      '<div class="sup"><b style="color:#fff">Support after launch:</b> 30 days of free fixes. Then ' + (e.care ? 'your care plan from $29/mo (typical $75–200/mo).' : 'an optional care plan from $29/mo, or pay only when you need a change.') + '</div>' +
       '<p class="fine">An estimate, not a bill. After a free chat and a free mockup you get a fixed price in writing, and you pay nothing until you approve it.</p>';
   }
   f.addEventListener('change', render); f.addEventListener('input', render); render();
@@ -135,13 +139,22 @@
       business: val('business'), type: val('type'), town: val('town'), current_site: val('current_site'),
       services: vals('services').join(', '), pages: val('pages'), features: vals('features').join(', '), content: val('content'),
       timeline: val('timeline'), budget: val('budget'), autos: vals('services').includes('automation') ? val('autos') : '',
-      est_ours: e.ours ? money(e.ours) : (e.careOnly ? '$39/mo' : ''), est_typical: e.lo ? money(e.lo) + '–' + money(e.hi) : '', est_time: e.time || '',
+      est_ours: e.ours ? money(e.ours) : (e.careOnly ? '$29/mo' : ''), est_typical: e.lo ? money(e.lo) + '–' + money(e.hi) : '', est_time: e.time || '',
       est_lines: (e.lines || []).map(l => l[0] + ' ' + money(l[1])).join('; '),
       heard: val('heard'), message: val('message'), website_hp: val('website_hp'), t: String(Date.now() - t0), page: location.href
     };
     const btn = $('#qsend'), err = $('#qerr');
     const ep = f.dataset.endpoint;
     btn.disabled = true; btn.textContent = 'Sending…'; err.textContent = '';
+    const tick = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>';
+    // Stopgap only while no Sheet endpoint is built in: hand the request to the visitor's email app.
+    if (!ep) {
+      const body = Object.entries(data).filter(([k, v]) => v && !['website_hp', 't', 'page'].includes(k)).map(([k, v]) => k.replace(/_/g, ' ') + ': ' + v).join('\n');
+      location.href = 'mailto:' + f.dataset.mail + '?subject=' + encodeURIComponent('Quote request: ' + (data.business || data.name)) + '&body=' + encodeURIComponent(body);
+      f.innerHTML = '<div class="done">' + tick + '<h3>Almost done</h3><p>Your email app should open with your request filled in. Press <b>Send</b> and we reply within one business day.</p>' +
+        '<p class="muted small">Nothing opened? Email us at <a href="mailto:' + f.dataset.mail + '">' + f.dataset.mail + '</a>.</p></div>';
+      return;
+    }
     // Saves straight into the owner's Google Sheet. Never opens an email app.
     let ok = false;
     for (let i = 0; i < 3 && ep && !ok; i++) {
@@ -153,9 +166,20 @@
       err.innerHTML = 'We couldn’t send that just now (check your connection), so your answers are still here. Press “Try again”, or email us at <a href="mailto:' + f.dataset.mail + '">' + f.dataset.mail + '</a>.';
       return;
     }
-    f.innerHTML = '<div class="done"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>' +
+    f.innerHTML = '<div class="done">' + tick +
       '<h3>Thanks, ' + (data.name.split(' ')[0] || 'we got it').replace(/[<>&"]/g, '') + '!</h3><p>Your request is in. ' +
       (data.email ? 'A confirmation with your estimate is on its way to your inbox. ' : '') +
       'We reply within one business day with a few questions and a time for your free mockup.</p><p class="muted small">Your estimate: ' + (data.est_ours ? 'from ' + data.est_ours + (data.est_time ? ', about ' + data.est_time : '') : 'we will work it out together') + '.</p></div>';
   });
+})();
+
+/* nav: shadow once scrolled, highlight the section in view */
+(function () {
+  const nav = document.querySelector('.nav'); if (!nav) return;
+  const onScroll = () => nav.classList.toggle('scrolled', scrollY > 30); addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  const links = [...document.querySelectorAll('.links a')];
+  const map = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { links.forEach(a => a.classList.remove('on')); const a = map.get(e.target.id); if (a) a.classList.add('on'); } }), { rootMargin: '-45% 0px -50% 0px' });
+  map.forEach((a, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
 })();

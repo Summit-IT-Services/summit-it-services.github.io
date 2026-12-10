@@ -129,7 +129,7 @@
   $$('[data-next]', f).forEach(b => b.onclick = () => { if (check(cur)) show(cur + 1); });
   $$('[data-back]', f).forEach(b => b.onclick = () => show(cur - 1));
 
-  // submit -> Google Sheet (Apps Script web app); mailto fallback when no endpoint is set or the network fails
+  // submit -> the dashboard API (which also copies it to the Google Sheet). If that fails, straight to the Sheet (Apps Script).
   f.addEventListener('submit', async ev => {
     ev.preventDefault();
     if (!check(3)) return;
@@ -144,7 +144,7 @@
       heard: val('heard'), message: val('message'), website_hp: val('website_hp'), t: String(Date.now() - t0), page: location.href
     };
     const btn = $('#qsend'), err = $('#qerr');
-    const ep = f.dataset.endpoint;
+    const ep = f.dataset.endpoint, backup = f.dataset.backup;
     btn.disabled = true; btn.textContent = 'Sending…'; err.textContent = '';
     const tick = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>';
     // Stopgap only while no Sheet endpoint is built in: hand the request to the visitor's email app.
@@ -155,10 +155,14 @@
         '<p class="muted small">Nothing opened? Email us at <a href="mailto:' + f.dataset.mail + '">' + f.dataset.mail + '</a>.</p></div>';
       return;
     }
-    // Saves straight into the owner's Google Sheet. Never opens an email app.
+    // Never opens an email app. Dashboard first; the Sheet directly as the backup so a request is never lost.
     let ok = false;
-    for (let i = 0; i < 3 && ep && !ok; i++) {
-      try { await fetch(ep, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(data) }); ok = true; }
+    for (let i = 0; i < 2 && !ok; i++) {
+      try { const r = await fetch(ep, { method: 'POST', body: new URLSearchParams(data) }); ok = r.ok && (await r.json()).status === 'ok'; }
+      catch (x) { await new Promise(r => setTimeout(r, 800)); }
+    }
+    for (let i = 0; i < 3 && backup && !ok; i++) {
+      try { await fetch(backup, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(data) }); ok = true; }
       catch (x) { await new Promise(r => setTimeout(r, 1200 * (i + 1))); }
     }
     if (!ok) {

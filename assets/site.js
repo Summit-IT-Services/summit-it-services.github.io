@@ -139,18 +139,23 @@
       est_lines: (e.lines || []).map(l => l[0] + ' ' + money(l[1])).join('; '),
       heard: val('heard'), message: val('message'), website_hp: val('website_hp'), t: String(Date.now() - t0), page: location.href
     };
-    const btn = $('#qsend'); btn.disabled = true; btn.textContent = 'Sending…';
+    const btn = $('#qsend'), err = $('#qerr');
     const ep = f.dataset.endpoint;
+    btn.disabled = true; btn.textContent = 'Sending…'; err.textContent = '';
+    // Saves straight into the owner's Google Sheet. Never opens an email app.
     let ok = false;
-    if (ep) {
-      try { await fetch(ep, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(data) }); ok = true; } catch (x) { ok = false; }
+    for (let i = 0; i < 3 && ep && !ok; i++) {
+      try { await fetch(ep, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(data) }); ok = true; }
+      catch (x) { await new Promise(r => setTimeout(r, 1200 * (i + 1))); }
     }
     if (!ok) {
-      const body = Object.entries(data).filter(([k, v]) => v && !['website_hp', 't', 'page'].includes(k)).map(([k, v]) => k.replace(/_/g, ' ') + ': ' + v).join('\n');
-      location.href = 'mailto:' + f.dataset.mail + '?subject=' + encodeURIComponent('Quote request: ' + (data.business || data.name)) + '&body=' + encodeURIComponent(body);
+      btn.disabled = false; btn.textContent = 'Try again';
+      err.innerHTML = 'We couldn’t send that just now (check your connection), so your answers are still here. Press “Try again”, or email us at <a href="mailto:' + f.dataset.mail + '">' + f.dataset.mail + '</a>.';
+      return;
     }
     f.innerHTML = '<div class="done"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>' +
-      '<h3>Thanks, ' + (data.name.split(' ')[0] || 'we got it').replace(/[<>&"]/g, '') + '!</h3><p>' + (ok ? 'Your request is in. ' : 'Your email app should open with your request filled in. Just press send. ') +
+      '<h3>Thanks, ' + (data.name.split(' ')[0] || 'we got it').replace(/[<>&"]/g, '') + '!</h3><p>Your request is in. ' +
+      (data.email ? 'A confirmation with your estimate is on its way to your inbox. ' : '') +
       'We reply within one business day with a few questions and a time for your free mockup.</p><p class="muted small">Your estimate: ' + (data.est_ours ? 'from ' + data.est_ours + (data.est_time ? ', about ' + data.est_time : '') : 'we will work it out together') + '.</p></div>';
   });
 })();

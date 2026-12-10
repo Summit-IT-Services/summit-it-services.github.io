@@ -75,17 +75,22 @@
       if (siteWanted) { d1 += 3; } else { d0 = 3; d1 = a.n === 1 ? 7 : a.n * 4; }
     }
     if (sv.includes('gbp')) { lines.push(['Google Business Profile setup', 129]); ours += 129; lo += 300; hi += 2200; if (!d1) { d0 = 2; d1 = 4; } }
-    const care = sv.includes('care');
+    const care = sv.includes('care'), video = sv.includes('video');
+    if (!lines.length && video) return { videoOnly: true, care };
     if (!lines.length && care) return { careOnly: true };
     if (!lines.length) return null;
     const time = d1 <= 8 ? (d0 === d1 ? d0 + ' days' : d0 + '–' + d1 + ' days') : Math.max(1, Math.round(d0 / 7)) + '–' + Math.ceil(d1 / 7) + ' weeks';
-    return { lines, ours, lo, hi, time, care };
+    return { lines, ours, lo, hi, time, care, video };
   }
 
   const out = $('#est');
   function render() {
     const e = estimate();
     if (!e) { out.innerHTML = '<p class="empty">Pick what you need and your estimate appears here: what others usually charge, our price, and how long it takes.</p>'; return; }
+    if (e.videoOnly) {
+      out.innerHTML = '<div class="row"><span>Shorts &amp; Reels videos</span><b>Quoted after a quick chat</b></div><p class="fine">Tell us how many videos you need and what to feature. We send a fixed price before any work starts.</p>';
+      return;
+    }
     if (e.careOnly) {
       out.innerHTML = '<div class="row"><span>Care plan</span><b class="big">$29<small style="font-size:.9rem;font-weight:500">/mo</small></b></div><div class="row"><span>Typical elsewhere</span><b class="them">$75–200/mo</b></div><p class="fine">Hosting checks, backups, security updates and small changes every month. Cancel any time.</p>';
       return;
@@ -95,7 +100,7 @@
       '<div class="row"><span>Typical price elsewhere</span><b class="them">' + money(e.lo) + '–' + money(e.hi) + '</b></div>' +
       '<div class="row"><span>Our estimate</span><b><span class="big">from ' + money(e.ours) + '</span>' + (save >= 10 ? '<br><span class="save">about ' + save + '% under the typical low end</span>' : '') + '</b></div>' +
       '<div class="row"><span>Estimated timeline</span><b>' + e.time + '</b></div>' +
-      '<ul class="lines">' + e.lines.map(l => '<li><span>' + l[0] + '</span><span>' + money(l[1]) + '</span></li>').join('') + '</ul>' +
+      '<ul class="lines">' + e.lines.map(l => '<li><span>' + l[0] + '</span><span>' + money(l[1]) + '</span></li>').join('') + (e.video ? '<li><span>Shorts &amp; Reels videos</span><span>quoted after the chat</span></li>' : '') + '</ul>' +
       '<div class="sup"><b style="color:#fff">Support after launch:</b> 30 days of free fixes. Then ' + (e.care ? 'your care plan from $29/mo (typical $75–200/mo).' : 'an optional care plan from $29/mo, or pay only when you need a change.') + '</div>' +
       '<p class="fine">An estimate, not a bill. After a free chat and a free mockup you get a fixed price in writing, and you pay nothing until you approve it.</p>';
   }
@@ -186,4 +191,25 @@
   if (!('IntersectionObserver' in window)) return;
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { links.forEach(a => a.classList.remove('on')); const a = map.get(e.target.id); if (a) a.classList.add('on'); } }), { rootMargin: '-45% 0px -50% 0px' });
   map.forEach((a, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
+})();
+
+// sample promo videos: start muted when on screen, pause off screen, tap the speaker for sound (one at a time)
+(() => {
+  const vids = [...document.querySelectorAll('.reel video')]; if (!vids.length) return;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
+  const OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m23 9-6 6M17 9l6 6"/></svg>';
+  const load = v => { if (!v.src) { v.src = v.dataset.src; v.load(); } };
+  const setSound = (v, on) => { v.muted = !on; const b = v.parentNode.querySelector('.snd'); b.setAttribute('aria-pressed', on); b.innerHTML = on ? ON : OFF; };
+  const io = new IntersectionObserver(es => es.forEach(en => {
+    const v = en.target;
+    if (en.isIntersecting && en.intersectionRatio >= .55) { load(v); if (!calm) v.play().catch(() => {}); }
+    else { v.pause(); if (!v.muted) setSound(v, false); }
+  }), { threshold: [0, .55] });
+  vids.forEach(v => {
+    io.observe(v);
+    const b = v.parentNode.querySelector('.snd');
+    const toggle = () => { load(v); const on = v.muted; vids.forEach(o => { if (o !== v && !o.muted) setSound(o, false); }); setSound(v, on); v.play().catch(() => {}); };
+    b.addEventListener('click', toggle); v.addEventListener('click', toggle);
+  });
 })();

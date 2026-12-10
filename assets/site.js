@@ -193,23 +193,33 @@
   map.forEach((a, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
 })();
 
-// sample promo videos: start muted when on screen, pause off screen, tap the speaker for sound (one at a time)
+// sample promo videos: start muted when on screen (unless the device asks for reduced motion), pause off screen.
+// A play button shows whenever a video is not playing (reduced motion, Low Power Mode, in-app browsers); tapping it plays with sound.
 (() => {
-  const vids = [...document.querySelectorAll('.reel video')]; if (!vids.length) return;
+  const figs = [...document.querySelectorAll('.reel')]; if (!figs.length) return;
+  const vids = figs.map(f => f.querySelector('video'));
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
   const OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m23 9-6 6M17 9l6 6"/></svg>';
-  const load = v => { if (!v.src) { v.src = v.dataset.src; v.load(); } };
+  const load = v => { if (!v.getAttribute('src')) { v.src = v.dataset.src; v.load(); } };
   const setSound = (v, on) => { v.muted = !on; const b = v.parentNode.querySelector('.snd'); b.setAttribute('aria-pressed', on); b.innerHTML = on ? ON : OFF; };
+  const soundOnly = v => { vids.forEach(o => { if (o !== v && !o.muted) setSound(o, false); }); setSound(v, true); };
+  const playWithSound = v => {
+    load(v); soundOnly(v);
+    v.play().catch(() => { setSound(v, false); v.play().catch(() => {}); });   // sound refused: at least play muted
+  };
+  figs.forEach((f, i) => {
+    const v = vids[i];
+    v.addEventListener('playing', () => f.classList.add('on'));
+    v.addEventListener('pause', () => f.classList.remove('on'));
+    f.querySelector('.pbtn').addEventListener('click', () => playWithSound(v));
+    const toggle = () => { if (v.paused) return playWithSound(v); if (v.muted) soundOnly(v); else setSound(v, false); };
+    f.querySelector('.snd').addEventListener('click', toggle); v.addEventListener('click', toggle);
+  });
   const io = new IntersectionObserver(es => es.forEach(en => {
     const v = en.target;
     if (en.isIntersecting && en.intersectionRatio >= .55) { load(v); if (!calm) v.play().catch(() => {}); }
-    else { v.pause(); if (!v.muted) setSound(v, false); }
+    else if (!v.paused) { v.pause(); if (!v.muted) setSound(v, false); }
   }), { threshold: [0, .55] });
-  vids.forEach(v => {
-    io.observe(v);
-    const b = v.parentNode.querySelector('.snd');
-    const toggle = () => { load(v); const on = v.muted; vids.forEach(o => { if (o !== v && !o.muted) setSound(o, false); }); setSound(v, on); v.play().catch(() => {}); };
-    b.addEventListener('click', toggle); v.addEventListener('click', toggle);
-  });
+  vids.forEach(v => io.observe(v));
 })();

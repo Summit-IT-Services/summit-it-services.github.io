@@ -272,3 +272,6 @@ h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
 .vnote{margin:18px 0 0;text-align:center}.vcta{text-align:center;margin-top:18px}
 @media (max-width:1000px){.reels{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(210px,46%);overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 8px 14px;margin:0 -8px}.reel{scroll-snap-align:center}.vfeat{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.reels{grid-auto-columns:64%}.vfeat{grid-template-columns:1fr}}
+.pbtn{position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#0d1b2a;display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 30px rgba(13,27,42,.35);transition:opacity .2s,transform .2s}
+.pbtn svg{width:32px;height:32px;margin-left:4px}.pbtn:hover{transform:scale(1.06)}.reel.on .pbtn{opacity:0;transform:scale(.85);pointer-events:none}
+.rphone video{cursor:pointer}

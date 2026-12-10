@@ -1,0 +1,156 @@
+/* Summit IT Services - menu, filters, reveal, quote form with live estimate */
+(function () {
+  'use strict';
+  document.documentElement.classList.add('js');
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  // menu
+  const burger = $('.burger'), links = $('.links');
+  if (burger) {
+    burger.onclick = () => { const o = links.classList.toggle('open'); burger.setAttribute('aria-expanded', o); };
+    $$('.links a').forEach(a => a.onclick = () => { links.classList.remove('open'); burger.setAttribute('aria-expanded', false); });
+  }
+
+  // reveal on scroll
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }) : null;
+  $$('.rv').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+
+  // sample filters
+  $$('.filters button').forEach(b => b.onclick = () => {
+    $$('.filters button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    const c = b.dataset.cat;
+    $$('.samples .wcard').forEach(card => { card.hidden = c !== 'all' && card.dataset.cat !== c; if (!card.hidden) card.classList.add('in'); });
+  });
+
+  // mobile sticky CTA: show after the hero, hide while the quote form is on screen
+  const m = $('.mcta'), hero = $('.hero'), quote = $('#quote');
+  if (m && hero && quote) {
+    const upd = () => { const h = hero.getBoundingClientRect().bottom < 0, q = quote.getBoundingClientRect(); const inQ = q.top < innerHeight && q.bottom > 0; m.classList.toggle('show', h && !inQ); };
+    addEventListener('scroll', upd, { passive: true }); upd();
+  }
+  const yr = $('#yr'); if (yr) yr.textContent = new Date().getFullYear();
+
+  // ---------------------------------------------------------------- quote form
+  const f = $('#qf'); if (!f) return;
+  const t0 = Date.now();
+  const steps = $$('.qstep', f), bars = $$('.prog i', f), names = ['What you need', 'Your business', 'The details', 'How to reach you'];
+  let cur = 0;
+  const money = n => '$' + Math.round(n).toLocaleString('en-US');
+  const vals = n => $$('[name="' + n + '"]:checked', f).map(i => i.value);
+  const val = n => { const el = f.elements[n]; if (!el) return ''; if (el instanceof RadioNodeList) return el.value || ''; return (el.value || '').trim(); };
+
+  // Prices are "from" figures. Typical = published Colorado / US price ranges (see the pricing sources).
+  const TIER = {
+    starter: { n: 'One-page website', ours: 650, mk: [1850, 2600], d: [5, 7] },
+    business: { n: 'Business website', ours: 1500, mk: [2500, 7500], d: [14, 21] },
+    store: { n: 'Booking / online-store site', ours: 2400, mk: [4000, 8000], d: [21, 28] },
+    app: { n: 'Web app with logins', ours: 3500, mk: [10000, 25000], d: [28, 42] }
+  };
+  const AUTO = { '1': { ours: 300, mk: [500, 1500], n: 1 }, '2-3': { ours: 750, mk: [1000, 4500], n: 3 }, '4+': { ours: 1200, mk: [2000, 6000], n: 4 } };
+
+  function estimate() {
+    const sv = vals('services'), ft = vals('features'), pages = val('pages'), content = val('content'), autos = val('autos') || '1';
+    const lines = []; let ours = 0, lo = 0, hi = 0, d0 = 0, d1 = 0;
+    const siteWanted = sv.some(s => ['website', 'redesign', 'booking', 'store', 'app'].includes(s));
+    if (siteWanted) {
+      let k = 'business';
+      if (sv.includes('app') || ft.includes('logins')) k = 'app';
+      else if (sv.includes('booking') || sv.includes('store') || ft.includes('booking') || ft.includes('payments') || ft.includes('shop')) k = 'store';
+      else if (pages === '1') k = 'starter';
+      const t = TIER[k]; lines.push([t.n, t.ours]); ours += t.ours; lo += t.mk[0]; hi += t.mk[1]; d0 = t.d[0]; d1 = t.d[1];
+      if (k === 'business' || k === 'store') {
+        if (pages === '6-10') { lines.push(['6–10 pages', 400]); ours += 400; d0 += 3; d1 += 5; }
+        if (pages === '10+') { lines.push(['10+ pages', 900]); ours += 900; d0 += 5; d1 += 10; }
+      }
+      if (ft.includes('spanish')) { lines.push(['Spanish version', 300]); ours += 300; d0 += 2; d1 += 4; }
+      if (content === 'help') { lines.push(['Writing + photo help', 250]); ours += 250; d0 += 3; d1 += 5; }
+    }
+    if (sv.includes('automation')) {
+      const a = AUTO[autos] || AUTO['1'];
+      lines.push([a.n === 1 ? '1 automation' : (autos + ' automations'), a.ours]); ours += a.ours; lo += a.mk[0]; hi += a.mk[1];
+      if (siteWanted) { d1 += 3; } else { d0 = 3; d1 = a.n === 1 ? 7 : a.n * 4; }
+    }
+    if (sv.includes('gbp')) { lines.push(['Google Business Profile setup', 150]); ours += 150; lo += 300; hi += 2200; if (!d1) { d0 = 2; d1 = 4; } }
+    const care = sv.includes('care');
+    if (!lines.length && care) return { careOnly: true };
+    if (!lines.length) return null;
+    const time = d1 <= 8 ? (d0 === d1 ? d0 + ' days' : d0 + '–' + d1 + ' days') : Math.max(1, Math.round(d0 / 7)) + '–' + Math.ceil(d1 / 7) + ' weeks';
+    return { lines, ours, lo, hi, time, care };
+  }
+
+  const out = $('#est');
+  function render() {
+    const e = estimate();
+    if (!e) { out.innerHTML = '<p class="empty">Pick what you need and your estimate appears here: what others usually charge, our price, and how long it takes.</p>'; return; }
+    if (e.careOnly) {
+      out.innerHTML = '<div class="row"><span>Care plan</span><b class="big">$39<small style="font-size:.9rem;font-weight:500">/mo</small></b></div><div class="row"><span>Typical elsewhere</span><b class="them">$75–200/mo</b></div><p class="fine">Hosting checks, backups, security updates and small changes every month. Cancel any time.</p>';
+      return;
+    }
+    const save = e.lo ? Math.max(0, Math.round((1 - e.ours / e.lo) * 100)) : 0;
+    out.innerHTML =
+      '<div class="row"><span>Typical price elsewhere</span><b class="them">' + money(e.lo) + '–' + money(e.hi) + '</b></div>' +
+      '<div class="row"><span>Our estimate</span><b><span class="big">from ' + money(e.ours) + '</span>' + (save >= 10 ? '<br><span class="save">about ' + save + '% under the typical low end</span>' : '') + '</b></div>' +
+      '<div class="row"><span>Estimated timeline</span><b>' + e.time + '</b></div>' +
+      '<ul class="lines">' + e.lines.map(l => '<li><span>' + l[0] + '</span><span>' + money(l[1]) + '</span></li>').join('') + '</ul>' +
+      '<div class="sup"><b style="color:#fff">Support after launch:</b> 30 days of free fixes. Then ' + (e.care ? 'your care plan from $39/mo (typical $75–200/mo).' : 'an optional care plan from $39/mo, or pay only when you need a change.') + '</div>' +
+      '<p class="fine">An estimate, not a bill. After a free chat and a free mockup you get a fixed price in writing, and you pay nothing until you approve it.</p>';
+  }
+  f.addEventListener('change', render); f.addEventListener('input', render); render();
+
+  // show the automation count only when automation is picked
+  const autoRow = $('#autoRow');
+  const syncAuto = () => { if (autoRow) autoRow.hidden = !vals('services').includes('automation'); };
+  f.addEventListener('change', syncAuto); syncAuto();
+
+  // steps
+  function show(i) {
+    cur = i; steps.forEach((s, k) => s.classList.toggle('on', k === i)); bars.forEach((b, k) => b.classList.toggle('on', k <= i));
+    $('.stepname', f).textContent = 'Step ' + (i + 1) + ' of ' + steps.length + ' · ' + names[i];
+    $('#qerr').textContent = '';
+    const top = f.getBoundingClientRect().top; if (top < 0 || top > innerHeight * .6) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function check(i) {
+    const err = $('#qerr');
+    if (i === 0 && !vals('services').length) { err.textContent = 'Pick at least one thing you need (or "Not sure yet").'; return false; }
+    if (i === 1 && !val('business')) { err.textContent = 'What is the business called? A working name is fine.'; f.elements.business.focus(); return false; }
+    if (i === 3) {
+      if (!val('name')) { err.textContent = 'Please add your name.'; f.elements.name.focus(); return false; }
+      const em = val('email'), ph = val('phone');
+      if (!em && !ph) { err.textContent = 'Add an email or a phone number so we can reply.'; f.elements.email.focus(); return false; }
+      if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { err.textContent = 'That email doesn’t look right.'; f.elements.email.focus(); return false; }
+      if (ph && ph.replace(/\D/g, '').length < 10) { err.textContent = 'Please include the area code in the phone number.'; f.elements.phone.focus(); return false; }
+    }
+    return true;
+  }
+  $$('[data-next]', f).forEach(b => b.onclick = () => { if (check(cur)) show(cur + 1); });
+  $$('[data-back]', f).forEach(b => b.onclick = () => show(cur - 1));
+
+  // submit -> Google Sheet (Apps Script web app); mailto fallback when no endpoint is set or the network fails
+  f.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    if (!check(3)) return;
+    const e = estimate() || {};
+    const data = {
+      name: val('name'), email: val('email'), phone: val('phone'), contact_pref: val('contact_pref'), best_time: val('best_time'),
+      business: val('business'), type: val('type'), town: val('town'), current_site: val('current_site'),
+      services: vals('services').join(', '), pages: val('pages'), features: vals('features').join(', '), content: val('content'),
+      timeline: val('timeline'), budget: val('budget'), autos: vals('services').includes('automation') ? val('autos') : '',
+      est_ours: e.ours ? money(e.ours) : (e.careOnly ? '$39/mo' : ''), est_typical: e.lo ? money(e.lo) + '–' + money(e.hi) : '', est_time: e.time || '',
+      est_lines: (e.lines || []).map(l => l[0] + ' ' + money(l[1])).join('; '),
+      heard: val('heard'), message: val('message'), website_hp: val('website_hp'), t: String(Date.now() - t0), page: location.href
+    };
+    const btn = $('#qsend'); btn.disabled = true; btn.textContent = 'Sending…';
+    const ep = f.dataset.endpoint;
+    let ok = false;
+    if (ep) {
+      try { await fetch(ep, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(data) }); ok = true; } catch (x) { ok = false; }
+    }
+    if (!ok) {
+      const body = Object.entries(data).filter(([k, v]) => v && !['website_hp', 't', 'page'].includes(k)).map(([k, v]) => k.replace(/_/g, ' ') + ': ' + v).join('\n');
+      location.href = 'mailto:' + f.dataset.mail + '?subject=' + encodeURIComponent('Quote request: ' + (data.business || data.name)) + '&body=' + encodeURIComponent(body);
+    }
+    f.innerHTML = '<div class="done"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>' +
+      '<h3>Thanks, ' + (data.name.split(' ')[0] || 'we got it').replace(/[<>&"]/g, '') + '!</h3><p>' + (ok ? 'Your request is in. ' : 'Your email app should open with your request filled in. Just press send. ') +
+      'We reply within one business day with a few questions and a time for your free mockup.</p><p class="muted small">Your estimate: ' + (data.est_ours ? 'from ' + data.est_ours + (data.est_time ? ', about ' + data.est_time : '') : 'we will work it out together') + '.</p></div>';
+  });
+})();

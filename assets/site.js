@@ -1,4 +1,8 @@
 /* Summit IT Services - menu, filters, reveal, quote form with live estimate */
+/* Language: the Spanish page (/es/) has <html lang="es">. L(en, es) picks the visitor's language. Data sent to the
+   dashboard stays in English (plus lang: 'es'), so the owner's lead list reads the same for every visitor. */
+const SIT_ES = (document.documentElement.lang || '').toLowerCase().startsWith('es');
+const L = (en, es) => (SIT_ES ? es : en);
 (function () {
   'use strict';
   document.documentElement.classList.add('js');
@@ -37,7 +41,7 @@
   // ---------------------------------------------------------------- quote form
   const f = $('#qf'); if (!f) return;
   const t0 = Date.now();
-  const steps = $$('.qstep', f), bars = $$('.prog i', f), names = ['What you need', 'Your business', 'The details', 'How to reach you'];
+  const steps = $$('.qstep', f), bars = $$('.prog i', f), names = L(['What you need', 'Your business', 'The details', 'How to reach you'], ['Lo que necesitas', 'Tu negocio', 'Los detalles', 'Cómo contactarte']);
   let cur = 0;
   const money = n => '$' + Math.round(n).toLocaleString('en-US');
   const vals = n => $$('[name="' + n + '"]:checked', f).map(i => i.value);
@@ -50,6 +54,11 @@
     store: { n: 'Booking / online-store site', ours: 1999, mk: [4000, 8000], d: [21, 28] },
     app: { n: 'Web app with logins', ours: 2999, mk: [10000, 25000], d: [28, 42] }
   };
+  // Spanish names for the estimate lines (shown only; the dashboard gets the English ones)
+  const LINE_ES = { 'One-page website': 'Sitio de una página', 'Business website': 'Sitio web de negocio', 'Booking / online-store site': 'Sitio con reservas o tienda en línea',
+    'Web app with logins': 'App web con usuarios', '6–10 pages': '6–10 páginas', '10+ pages': '10+ páginas', 'Spanish version': 'Versión en español',
+    'Writing + photo help': 'Ayuda con textos y fotos', '1 automation': '1 automatización', '2-3 automations': '2-3 automatizaciones', '4+ automations': '4+ automatizaciones',
+    'Google Business Profile setup': 'Perfil de Google Business' };
   const AUTO = { '1': { ours: 249, mk: [500, 1500], n: 1 }, '2-3': { ours: 629, mk: [1000, 4500], n: 3 }, '4+': { ours: 999, mk: [2000, 6000], n: 4 } };
 
   function estimate() {
@@ -79,30 +88,36 @@
     if (!lines.length && video) return { videoOnly: true, care };
     if (!lines.length && care) return { careOnly: true };
     if (!lines.length) return null;
-    const time = d1 <= 8 ? (d0 === d1 ? d0 + ' days' : d0 + '–' + d1 + ' days') : Math.max(1, Math.round(d0 / 7)) + '–' + Math.ceil(d1 / 7) + ' weeks';
-    return { lines, ours, lo, hi, time, care, video };
+    const span = (d, w) => d1 <= 8 ? (d0 === d1 ? d0 + ' ' + d : d0 + '–' + d1 + ' ' + d) : Math.max(1, Math.round(d0 / 7)) + '–' + Math.ceil(d1 / 7) + ' ' + w;
+    return { lines, ours, lo, hi, time: span('days', 'weeks'), time_es: span('días', 'semanas'), care, video };
   }
 
   const out = $('#est');
   function render() {
     const e = estimate();
-    if (!e) { out.innerHTML = '<p class="empty">Pick what you need and your estimate appears here: what others usually charge, our price, and how long it takes.</p>'; return; }
+    if (!e) { out.innerHTML = '<p class="empty">' + L('Pick what you need and your estimate appears here: what others usually charge, our price, and how long it takes.', 'Elige lo que necesitas y aquí aparece tu estimado: lo que otros suelen cobrar, nuestro precio y cuánto tarda.') + '</p>'; return; }
+    const vid = L('Shorts &amp; Reels videos', 'Videos para Shorts y Reels');
     if (e.videoOnly) {
-      out.innerHTML = '<div class="row"><span>Shorts &amp; Reels videos</span><b>Quoted after a quick chat</b></div><p class="fine">Tell us how many videos you need and what to feature. We send a fixed price before any work starts.</p>';
+      out.innerHTML = '<div class="row"><span>' + vid + '</span><b>' + L('Quoted after a quick chat', 'Precio tras una charla breve') + '</b></div><p class="fine">' +
+        L('Tell us how many videos you need and what to feature. We send a fixed price before any work starts.', 'Cuéntanos cuántos videos necesitas y qué quieres mostrar. Te enviamos un precio fijo antes de empezar.') + '</p>';
       return;
     }
     if (e.careOnly) {
-      out.innerHTML = '<div class="row"><span>Care plan</span><b class="big">$29<small style="font-size:.9rem;font-weight:500">/mo</small></b></div><div class="row"><span>Typical elsewhere</span><b class="them">$75–200/mo</b></div><p class="fine">Hosting checks, backups, security updates and small changes every month. Cancel any time.</p>';
+      out.innerHTML = '<div class="row"><span>' + L('Care plan', 'Plan de soporte') + '</span><b class="big">$29<small style="font-size:.9rem;font-weight:500">' + L('/mo', '/mes') + '</small></b></div><div class="row"><span>' + L('Typical elsewhere', 'Precio típico en otros lados') + '</span><b class="them">$75–200' + L('/mo', '/mes') + '</b></div><p class="fine">' +
+        L('Hosting checks, backups, security updates and small changes every month. Cancel any time.', 'Revisión del hosting, copias de seguridad, actualizaciones y cambios pequeños cada mes. Cancela cuando quieras.') + '</p>';
       return;
     }
     const save = e.lo ? Math.max(0, Math.round((1 - e.ours / e.lo) * 100)) : 0;
     out.innerHTML =
-      '<div class="row"><span>Typical price elsewhere</span><b class="them">' + money(e.lo) + '–' + money(e.hi) + '</b></div>' +
-      '<div class="row"><span>Our estimate</span><b><span class="big">from ' + money(e.ours) + '</span>' + (save >= 10 ? '<br><span class="save">about ' + save + '% under the typical low end</span>' : '') + '</b></div>' +
-      '<div class="row"><span>Estimated timeline</span><b>' + e.time + '</b></div>' +
-      '<ul class="lines">' + e.lines.map(l => '<li><span>' + l[0] + '</span><span>' + money(l[1]) + '</span></li>').join('') + (e.video ? '<li><span>Shorts &amp; Reels videos</span><span>quoted after the chat</span></li>' : '') + '</ul>' +
-      '<div class="sup"><b style="color:#fff">Support after launch:</b> 30 days of free fixes. Then ' + (e.care ? 'your care plan from $29/mo (typical $75–200/mo).' : 'an optional care plan from $29/mo, or pay only when you need a change.') + '</div>' +
-      '<p class="fine">An estimate, not a bill. After a free chat and a free mockup you get a fixed price in writing, and you pay nothing until you approve it.</p>';
+      '<div class="row"><span>' + L('Typical price elsewhere', 'Precio típico en otros lados') + '</span><b class="them">' + money(e.lo) + '–' + money(e.hi) + '</b></div>' +
+      '<div class="row"><span>' + L('Our estimate', 'Nuestro estimado') + '</span><b><span class="big">' + L('from ', 'desde ') + money(e.ours) + '</span>' + (save >= 10 ? '<br><span class="save">' + L('about ' + save + '% under the typical low end', 'cerca de ' + save + '% menos que el precio típico más bajo') + '</span>' : '') + '</b></div>' +
+      '<div class="row"><span>' + L('Estimated timeline', 'Tiempo estimado') + '</span><b>' + L(e.time, e.time_es) + '</b></div>' +
+      '<ul class="lines">' + e.lines.map(l => '<li><span>' + L(l[0], LINE_ES[l[0]] || l[0]) + '</span><span>' + money(l[1]) + '</span></li>').join('') + (e.video ? '<li><span>' + vid + '</span><span>' + L('quoted after the chat', 'precio tras la charla') + '</span></li>' : '') + '</ul>' +
+      '<div class="sup"><b style="color:#fff">' + L('Support after launch:', 'Soporte después del lanzamiento:') + '</b> ' +
+      L('30 days of free fixes. Then ' + (e.care ? 'your care plan from $29/mo (typical $75–200/mo).' : 'an optional care plan from $29/mo, or pay only when you need a change.'),
+        '30 días de arreglos gratis. Después, ' + (e.care ? 'tu plan de soporte desde $29/mes (lo típico es $75–200/mes).' : 'un plan de soporte opcional desde $29/mes, o pagas solo cuando necesites un cambio.')) + '</div>' +
+      '<p class="fine">' + L('An estimate, not a bill. After a free chat and a free mockup you get a fixed price in writing, and you pay nothing until you approve it.',
+        'Es un estimado, no una factura. Después de una charla y un diseño de muestra gratis recibes un precio fijo por escrito, y no pagas nada hasta que lo apruebes.') + '</p>';
   }
   f.addEventListener('change', render); f.addEventListener('input', render); render();
 
@@ -114,20 +129,20 @@
   // steps
   function show(i) {
     cur = i; steps.forEach((s, k) => s.classList.toggle('on', k === i)); bars.forEach((b, k) => b.classList.toggle('on', k <= i));
-    $('.stepname', f).textContent = 'Step ' + (i + 1) + ' of ' + steps.length + ' · ' + names[i];
+    $('.stepname', f).textContent = L('Step ', 'Paso ') + (i + 1) + L(' of ', ' de ') + steps.length + ' · ' + names[i];
     $('#qerr').textContent = '';
     const top = f.getBoundingClientRect().top; if (top < 0 || top > innerHeight * .6) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   function check(i) {
     const err = $('#qerr');
-    if (i === 0 && !vals('services').length) { err.textContent = 'Pick at least one thing you need (or "Not sure yet").'; return false; }
-    if (i === 1 && !val('business')) { err.textContent = 'What is the business called? A working name is fine.'; f.elements.business.focus(); return false; }
+    if (i === 0 && !vals('services').length) { err.textContent = L('Pick at least one thing you need.', 'Elige al menos una opción.'); return false; }
+    if (i === 1 && !val('business')) { err.textContent = L('What is the business called? A working name is fine.', '¿Cómo se llama tu negocio? Un nombre provisional está bien.'); f.elements.business.focus(); return false; }
     if (i === 3) {
-      if (!val('name')) { err.textContent = 'Please add your name.'; f.elements.name.focus(); return false; }
+      if (!val('name')) { err.textContent = L('Please add your name.', 'Escribe tu nombre, por favor.'); f.elements.name.focus(); return false; }
       const em = val('email'), ph = val('phone');
-      if (!em && !ph) { err.textContent = 'Add an email or a phone number so we can reply.'; f.elements.email.focus(); return false; }
-      if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { err.textContent = 'That email doesn’t look right.'; f.elements.email.focus(); return false; }
-      if (ph && ph.replace(/\D/g, '').length < 10) { err.textContent = 'Please include the area code in the phone number.'; f.elements.phone.focus(); return false; }
+      if (!em && !ph) { err.textContent = L('Add an email or a phone number so we can reply.', 'Agrega un correo o un teléfono para poder responderte.'); f.elements.email.focus(); return false; }
+      if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { err.textContent = L('That email doesn’t look right.', 'Ese correo no parece correcto.'); f.elements.email.focus(); return false; }
+      if (ph && ph.replace(/\D/g, '').length < 10) { err.textContent = L('Please include the area code in the phone number.', 'Incluye el código de área en el teléfono, por favor.'); f.elements.phone.focus(); return false; }
     }
     return true;
   }
@@ -146,11 +161,11 @@
       timeline: val('timeline'), budget: val('budget'), autos: vals('services').includes('automation') ? val('autos') : '',
       est_ours: e.ours ? money(e.ours) : (e.careOnly ? '$29/mo' : ''), est_typical: e.lo ? money(e.lo) + '–' + money(e.hi) : '', est_time: e.time || '',
       est_lines: (e.lines || []).map(l => l[0] + ' ' + money(l[1])).join('; '),
-      heard: val('heard'), message: val('message'), website_hp: val('website_hp'), t: String(Date.now() - t0), page: location.href
+      heard: val('heard'), message: val('message'), website_hp: val('website_hp'), t: String(Date.now() - t0), page: location.href, lang: L('en', 'es')
     };
     const btn = $('#qsend'), err = $('#qerr');
     const ep = f.dataset.endpoint, backup = f.dataset.backup;
-    btn.disabled = true; btn.textContent = 'Sending…'; err.textContent = '';
+    btn.disabled = true; btn.textContent = L('Sending…', 'Enviando…'); err.textContent = '';
     const tick = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>';
     // Stopgap only while no Sheet endpoint is built in: hand the request to the visitor's email app.
     if (!ep) {
@@ -171,12 +186,21 @@
       catch (x) { await new Promise(r => setTimeout(r, 1200 * (i + 1))); }
     }
     if (!ok) {
-      btn.disabled = false; btn.textContent = 'Try again';
-      err.innerHTML = 'We couldn’t send that just now (check your connection), so your answers are still here. Press “Try again”, or email us at <a href="mailto:' + f.dataset.mail + '">' + f.dataset.mail + '</a>.';
+      btn.disabled = false; btn.textContent = L('Try again', 'Intentar de nuevo');
+      err.innerHTML = L('We couldn’t send that just now (check your connection), so your answers are still here. Press “Try again”, or email us at ',
+        'No se pudo enviar ahora (revisa tu conexión). Tus respuestas siguen aquí. Presiona “Intentar de nuevo” o escríbenos a ') + '<a href="mailto:' + f.dataset.mail + '">' + f.dataset.mail + '</a>.';
+      return;
+    }
+    const first = data.name.split(' ')[0].replace(/[<>&"]/g, '');
+    if (SIT_ES) {
+      f.innerHTML = '<div class="done">' + tick + '<h3>¡Gracias, ' + first + '!</h3><p>Recibimos tu solicitud. ' +
+        (data.email ? 'Te llegará un correo de confirmación con tu estimado. ' : '') +
+        'Te respondemos en un día hábil con algunas preguntas y una hora para tu diseño de muestra gratis.</p><p class="muted small">Tu estimado: ' +
+        (data.est_ours ? 'desde ' + data.est_ours + (e.time_es ? ', unas ' + e.time_es : '') : 'lo vemos juntos') + '.</p></div>';
       return;
     }
     f.innerHTML = '<div class="done">' + tick +
-      '<h3>Thanks, ' + (data.name.split(' ')[0] || 'we got it').replace(/[<>&"]/g, '') + '!</h3><p>Your request is in. ' +
+      '<h3>Thanks, ' + (first || 'we got it') + '!</h3><p>Your request is in. ' +
       (data.email ? 'A confirmation with your estimate is on its way to your inbox. ' : '') +
       'We reply within one business day with a few questions and a time for your free mockup.</p><p class="muted small">Your estimate: ' + (data.est_ours ? 'from ' + data.est_ours + (data.est_time ? ', about ' + data.est_time : '') : 'we will work it out together') + '.</p></div>';
   });
@@ -234,11 +258,11 @@
     const fld = k => q.elements.namedItem(k);
     const name = fld('name').value.trim(), reach = fld('reach').value.trim(), need = fld('need').value.trim();
     const isMail = reach.includes('@'), digits = reach.replace(/\D/g, '');
-    if (!name) { err.textContent = 'Please add your name.'; fld('name').focus(); return; }
-    if (isMail ? !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(reach) : digits.length < 10) { err.textContent = 'Please add a phone number (10 digits) or an email address.'; fld('reach').focus(); return; }
+    if (!name) { err.textContent = L('Please add your name.', 'Escribe tu nombre, por favor.'); fld('name').focus(); return; }
+    if (isMail ? !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(reach) : digits.length < 10) { err.textContent = L('Please add a phone number (10 digits) or an email address.', 'Escribe un teléfono (10 dígitos) o un correo.'); fld('reach').focus(); return; }
     const data = { name, email: isMail ? reach : '', phone: isMail ? '' : reach, contact_pref: isMail ? 'email' : 'text', message: need ? 'Quick request: ' + need : 'Quick request (call back)',
-      heard: '', website_hp: fld('website_hp').value, t: String(Date.now() - t0), page: location.href };
-    btn.disabled = true; btn.textContent = 'Sending…';
+      heard: '', website_hp: fld('website_hp').value, t: String(Date.now() - t0), page: location.href, lang: L('en', 'es') };
+    btn.disabled = true; btn.textContent = L('Sending…', 'Enviando…');
     let ok = false;
     for (let i = 0; i < 2 && !ok; i++) {
       try { const r = await fetch(q.dataset.endpoint, { method: 'POST', body: new URLSearchParams(data) }); ok = r.ok && (await r.json()).status === 'ok'; }
@@ -248,8 +272,10 @@
       try { await fetch(q.dataset.backup, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(data) }); ok = true; }
       catch (x) { await new Promise(r => setTimeout(r, 1200 * (i + 1))); }
     }
-    if (!ok) { btn.disabled = false; btn.textContent = 'Try again'; err.textContent = 'That didn’t go through (check your connection). Please try again.'; return; }
-    q.innerHTML = '<div class="done"><h3>Thanks, ' + name.split(' ')[0].replace(/[<>&"]/g, '') + '!</h3><p>We’ll ' + (isMail ? 'email' : 'text or call') + ' you within one business day.</p></div>';
+    if (!ok) { btn.disabled = false; btn.textContent = L('Try again', 'Intentar de nuevo'); err.textContent = L('That didn’t go through (check your connection). Please try again.', 'No se pudo enviar (revisa tu conexión). Inténtalo de nuevo.'); return; }
+    const first = name.split(' ')[0].replace(/[<>&"]/g, '');
+    q.innerHTML = '<div class="done"><h3>' + L('Thanks, ', '¡Gracias, ') + first + '!</h3><p>' +
+      L('We’ll ' + (isMail ? 'email' : 'text or call') + ' you within one business day.', 'Te ' + (isMail ? 'escribimos por correo' : 'enviamos un texto o te llamamos') + ' en un día hábil.') + '</p></div>';
   });
 })();
 
@@ -259,7 +285,7 @@
   const fb = /^(fb|facebook|ig|insta)/.test(from) || /facebook\.com|instagram\.com/.test(document.referrer);
   const pill = document.getElementById('tbpill'), text = document.getElementById('tbtext'), link = document.getElementById('tblink');
   if (!fb || !pill || !text || !link) return;
-  pill.textContent = 'Hi from ' + (/ig|insta/.test(from) || /instagram/.test(document.referrer) ? 'Instagram' : 'Facebook');
-  text.innerHTML = 'Your free live mockup takes <b>1–2 days</b>. Websites from <b>$549</b>.';
-  link.firstChild.textContent = 'Leave your number '; link.setAttribute('href', '#qq');
+  pill.textContent = L('Hi from ', 'Hola desde ') + (/ig|insta/.test(from) || /instagram/.test(document.referrer) ? 'Instagram' : 'Facebook');
+  text.innerHTML = L('Your free live mockup takes <b>1–2 days</b>. Websites from <b>$549</b>.', 'Tu diseño de muestra gratis toma <b>1–2 días</b>. Sitios web desde <b>$549</b>.');
+  link.firstChild.textContent = L('Leave your number ', 'Deja tu número '); link.setAttribute('href', '#qq');
 })();

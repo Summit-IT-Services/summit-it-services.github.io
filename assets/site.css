@@ -286,3 +286,16 @@ h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
 .qqor{margin:6px 0 14px}
 .qquick .done{text-align:left}
 @media (max-width:860px){.qqrow{grid-template-columns:1fr}.qqrow .btn{width:100%}}
+/* language switch (EN | ES): top bar on every screen, right-aligned on wide screens; plus a footer link */
+.topbar .wrap{position:relative}
+.topbar .lang{display:inline-flex;border:1px solid rgba(255,255,255,.3);border-radius:999px;overflow:hidden;flex:none}
+.topbar .lang a{color:#dce6f3;font-weight:700;font-size:.74rem;letter-spacing:.06em;padding:5px 11px;text-decoration:none;line-height:1}
+.topbar .lang a:hover{background:rgba(255,255,255,.14);text-decoration:none}
+.topbar .lang a[aria-current=page]{background:#fff;color:#10233a}
+.topbar .lang a:focus-visible{outline:2px solid var(--warm);outline-offset:-2px}
+@media (min-width:1260px){.topbar .lang{position:absolute;right:0;top:50%;transform:translateY(-50%)}}
+.foot .langlink{margin-top:10px}.foot .langlink a{display:inline-block;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:5px 12px;font-size:.85rem}
+/* Spanish nav labels run ~20% longer: menu button up to 1120px, slightly tighter links up to 1240px, never wrap a label */
+.links a,.navin .btn.sm{white-space:nowrap}
+@media (max-width:1120px){html[lang=es] .links{display:none;position:absolute;top:66px;left:0;right:0;flex-direction:column;background:#fff;padding:10px 20px 18px;border-bottom:1px solid var(--line);box-shadow:var(--sh)}html[lang=es] .links.open{display:flex}html[lang=es] .links a{padding:12px 8px;font-size:1.02rem}html[lang=es] .burger{display:block}html[lang=es] .navin .btn.sm{display:none}}
+@media (min-width:1121px) and (max-width:1240px){html[lang=es] .links a{padding:8px 8px;font-size:.9rem}html[lang=es] .navin{gap:16px}}

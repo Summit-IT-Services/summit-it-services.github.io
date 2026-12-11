@@ -15,6 +15,14 @@ const L = (en, es) => (SIT_ES ? es : en);
     $$('.links a').forEach(a => a.onclick = () => { links.classList.remove('open'); burger.setAttribute('aria-expanded', false); });
   }
 
+  // section headings: wrap each word so it can slide up out of a mask when the heading scrolls in
+  $$('.shead h2, .ctaband h2').forEach(h => {
+    if (h.children.length) return;
+    const words = h.textContent.trim().split(/\s+/);
+    h.textContent = '';
+    words.forEach((w, i) => { const o = document.createElement('span'), n = document.createElement('span'); o.className = 'w'; n.textContent = w; n.style.setProperty('--d', i); o.appendChild(n); h.appendChild(o); if (i < words.length - 1) h.appendChild(document.createTextNode(' ')); });
+    h.classList.add('split'); if (!h.closest('.rv')) h.classList.add('rv');
+  });
   // reveal on scroll
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }) : null;
   $$('.rv').forEach(el => io ? io.observe(el) : el.classList.add('in'));
@@ -27,7 +35,8 @@ const L = (en, es) => (SIT_ES ? es : en);
   let tick = false;
   const frame = () => {
     tick = false;
-    if (heroEl && !still) { const y = Math.min(scrollY, heroEl.offsetHeight); heroEl.style.setProperty('--sy', y + 'px'); }
+    if (heroEl && !still) { const y = Math.min(scrollY, heroEl.offsetHeight); heroEl.style.setProperty('--sy', y + 'px'); heroEl.style.setProperty('--hf', Math.max(0, 1 - y / 900).toFixed(3)); }
+    const max = document.documentElement.scrollHeight - innerHeight; document.documentElement.style.setProperty('--sp', max > 0 ? Math.min(1, scrollY / max).toFixed(4) : 0);
     if (trail && marks.length) {
       const top = trail.getBoundingClientRect().top, c = marks.map(m => m.offsetTop + m.offsetHeight / 2 + m.parentElement.offsetTop);
       const t0 = c[0], t1 = c[c.length - 1], reach = innerHeight * .62 - top;
@@ -38,6 +47,30 @@ const L = (en, es) => (SIT_ES ? es : en);
   };
   const ask = () => { if (!tick) { tick = true; requestAnimationFrame(frame); } };
   addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); ask();
+
+  // prices count up from zero the first time the pricing cards come into view
+  if (!still && 'IntersectionObserver' in window) {
+    const cio = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return; cio.unobserve(e.target);
+      const tn = [...e.target.childNodes].find(n => n.nodeType === 3 && /\$[\d,]+/.test(n.textContent)); if (!tn) return;
+      const orig = tn.textContent, to = +orig.match(/\$([\d,]+)/)[1].replace(/,/g, ''), t0 = performance.now(), dur = 900;
+      const step = now => { const k = Math.min(1, (now - t0) / dur), v = Math.round(to * (1 - Math.pow(1 - k, 3)));
+        tn.textContent = orig.replace(/\$[\d,]+/, '$' + v.toLocaleString('en-US')); if (k < 1) requestAnimationFrame(step); else tn.textContent = orig; };
+      requestAnimationFrame(step);
+    }), { threshold: .6 });
+    $$('.plan .ours').forEach(el => cio.observe(el));
+  }
+
+  // EN | ES toggle: the thumb slides toward the language you picked, and finishes sliding on the new page
+  const here = SIT_ES ? 'es' : 'en', root = document.documentElement;
+  try {
+    const from = sessionStorage.getItem('sitLangFrom'); sessionStorage.removeItem('sitLangFrom');
+    if (from && from !== here && !still) { root.classList.add('lang-from-' + from); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('lang-from-' + from))); }
+  } catch (e) { /* private mode: no slide-in, the switch still works */ }
+  $$('.topbar .lang a, .foot .langlink a').forEach(a => a.addEventListener('click', () => {
+    const to = a.getAttribute('lang') || (a.getAttribute('href').includes('/es') ? 'es' : 'en'); if (to === here) return;
+    root.classList.add('lang-go-' + to); try { sessionStorage.setItem('sitLangFrom', here); } catch (e) { }
+  }));
 
   // sample filters
   $$('.filters button').forEach(b => b.onclick = () => {

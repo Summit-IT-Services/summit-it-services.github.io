@@ -337,3 +337,47 @@ a.tel{white-space:nowrap}.quicklink.tel{display:inline-flex;align-items:center;g
 @media (max-width:860px){.howgrid{grid-template-columns:1fr}.howhead{position:static}}
 .js .rv{transition-timing-function:cubic-bezier(.2,.7,.2,1)}
 @media (prefers-reduced-motion:reduce){.hero-bg,.ridges svg{transform:none!important;animation:none!important}.tmark{transition:none}}
+
+/* ===================== v4 (12-10 night): calmer hero, scroll progress, EN|ES toggle, motion ===================== */
+/* scroll progress: a gold line along the bottom of the sticky header (site.js sets --sp from 0 to 1) */
+.nav{position:sticky}
+.sprog{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--aspen);transform-origin:0 50%;transform:scaleX(var(--sp,0));pointer-events:none}
+/* hero: fewer pieces, more photo, no contour lines over it */
+.hero:after{display:none}
+.hero-bg{opacity:.85}
+.hero:before{background:linear-gradient(100deg,rgba(12,32,27,.94) 0%,rgba(12,32,27,.78) 38%,rgba(12,32,27,.25) 75%,rgba(12,32,27,.1) 100%)}
+.hero-in{min-height:min(720px,calc(100svh - 106px));padding-top:clamp(48px,7vw,88px)}
+.hero h1{font-size:clamp(2.1rem,3.7vw,3.15rem);max-width:15ch}
+.hero h1 em{color:#fff;background:linear-gradient(var(--aspen),var(--aspen)) 0 92%/0 .12em no-repeat;padding-bottom:.04em}
+.hero .lead{font-size:1.12rem;max-width:30em;color:#dfe9e4}
+.hero .ctas{margin:28px 0 18px}
+/* hero layers move at different speeds while you scroll: text drifts up and fades, phone moves faster than laptop */
+.htext{transform:translate3d(0,calc(var(--sy) * -.18),0);opacity:var(--hf,1)}
+.devices .laptop{transform:translate3d(0,calc(var(--sy) * -.06),0)}
+.devices .phone{transform:translate3d(0,calc(var(--sy) * -.2),0)}
+/* load sequence: text lines rise in turn, the underline draws under Summit County, the devices slide in */
+.js .htext>*{animation:hin .8s cubic-bezier(.2,.7,.2,1) both}
+.js .htext>:nth-child(2){animation-delay:.12s}.js .htext>:nth-child(3){animation-delay:.24s}.js .htext>:nth-child(4){animation-delay:.36s}
+.js .hero h1 em{animation:uline .9s .7s cubic-bezier(.6,0,.2,1) forwards}
+.js .devices{animation:din 1s .25s cubic-bezier(.2,.7,.2,1) both}
+@keyframes hin{from{opacity:0;translate:0 22px}to{opacity:1;translate:0 0}}
+@keyframes din{from{opacity:0;translate:40px 0}to{opacity:1;translate:0 0}}
+@keyframes uline{to{background-size:100% .12em}}
+/* section headings: words slide up out of a mask when the heading scrolls in */
+.js h2.split .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.12em;margin-bottom:-.12em}
+.js h2.split .w>span{display:inline-block;transform:translateY(108%);transition:transform .75s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--d) * 45ms)}
+.js .in h2.split .w>span,.js h2.split.in .w>span{transform:none}
+/* EN | ES toggle: one sliding thumb under the current language; it slides across when you switch */
+.topbar .lang{display:inline-grid;grid-template-columns:1fr 1fr;border:0;background:rgba(255,255,255,.14);padding:3px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.topbar .lang:before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--aspen);box-shadow:0 2px 8px rgba(0,0,0,.25);transition:transform .45s cubic-bezier(.5,1.6,.4,1)}
+html[lang=es] .topbar .lang:before{transform:translateX(100%)}
+html[lang=en].lang-from-es .topbar .lang:before{transform:translateX(100%)}html[lang=es].lang-from-en .topbar .lang:before{transform:none}
+html.lang-from-en .topbar .lang:before,html.lang-from-es .topbar .lang:before{transition:none}
+.topbar .lang a{position:relative;z-index:1;min-width:38px;text-align:center;padding:6px 12px;border-radius:999px;color:#dce9e4;transition:color .3s}
+.topbar .lang a:hover{background:transparent;color:#fff}
+.topbar .lang a[aria-current=page]{background:transparent;color:#1f1604}
+html.lang-go-es .topbar .lang:before{transform:translateX(100%)}html.lang-go-en .topbar .lang:before{transform:none}
+@media (prefers-reduced-motion:reduce){.htext,.devices .laptop,.devices .phone{transform:none!important;opacity:1!important}
+  .js .htext>*,.js .devices{animation:none}.js .hero h1 em{animation:none;background-size:100% .12em}
+  .js h2.split .w>span{transform:none;transition:none}.topbar .lang:before{transition:none}}
+.topbar .lang{position:relative}@media (min-width:1260px){.topbar .lang{position:absolute}}

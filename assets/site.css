@@ -275,3 +275,14 @@ h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
 .pbtn{position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#0d1b2a;display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 30px rgba(13,27,42,.35);transition:opacity .2s,transform .2s}
 .pbtn svg{width:32px;height:32px;margin-left:4px}.pbtn:hover{transform:scale(1.06)}.reel.on .pbtn{opacity:0;transform:scale(.85);pointer-events:none}
 .rphone video{cursor:pointer}
+
+/* quick request (CRO 12-10) */
+.quicklink{display:inline-block;margin-top:14px;color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px;opacity:.92}
+.quicklink:hover{opacity:1}
+.qquick{background:var(--card);border:2px solid var(--accent);border-radius:22px;padding:clamp(18px,2.6vw,26px);box-shadow:var(--sh);margin-bottom:14px;scroll-margin-top:90px}
+.qqhead{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}.qqhead .ic{flex:none;width:40px;height:40px;padding:9px;border-radius:12px;background:#eaf0fc;color:var(--accent)}
+.qqhead b{display:block;font:700 1.15rem var(--head)}.qqhead span{color:var(--muted);font-size:.95rem}
+.qqrow{display:grid;grid-template-columns:1fr 1fr 1.3fr auto;gap:12px;align-items:end}.qqrow .fl{margin:0}.qqrow .btn{height:48px;white-space:nowrap}
+.qqor{margin:6px 0 14px}
+.qquick .done{text-align:left}
+@media (max-width:860px){.qqrow{grid-template-columns:1fr}.qqrow .btn{width:100%}}

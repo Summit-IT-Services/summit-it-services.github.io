@@ -224,3 +224,42 @@
   vids.forEach(v => io.observe(v));
 })();
 
+
+// quick request: name + phone or email (+ optional need), same endpoint and Sheet fallback as the full form
+(() => {
+  const q = document.getElementById('qq'); if (!q) return;
+  const t0 = Date.now(), err = document.getElementById('qqerr'), btn = document.getElementById('qqsend');
+  q.addEventListener('submit', async ev => {
+    ev.preventDefault(); err.textContent = '';
+    const fld = k => q.elements.namedItem(k);
+    const name = fld('name').value.trim(), reach = fld('reach').value.trim(), need = fld('need').value.trim();
+    const isMail = reach.includes('@'), digits = reach.replace(/\D/g, '');
+    if (!name) { err.textContent = 'Please add your name.'; fld('name').focus(); return; }
+    if (isMail ? !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(reach) : digits.length < 10) { err.textContent = 'Please add a phone number (10 digits) or an email address.'; fld('reach').focus(); return; }
+    const data = { name, email: isMail ? reach : '', phone: isMail ? '' : reach, contact_pref: isMail ? 'email' : 'text', message: need ? 'Quick request: ' + need : 'Quick request (call back)',
+      heard: '', website_hp: fld('website_hp').value, t: String(Date.now() - t0), page: location.href };
+    btn.disabled = true; btn.textContent = 'Sending…';
+    let ok = false;
+    for (let i = 0; i < 2 && !ok; i++) {
+      try { const r = await fetch(q.dataset.endpoint, { method: 'POST', body: new URLSearchParams(data) }); ok = r.ok && (await r.json()).status === 'ok'; }
+      catch (x) { await new Promise(r => setTimeout(r, 800)); }
+    }
+    for (let i = 0; i < 3 && q.dataset.backup && !ok; i++) {
+      try { await fetch(q.dataset.backup, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(data) }); ok = true; }
+      catch (x) { await new Promise(r => setTimeout(r, 1200 * (i + 1))); }
+    }
+    if (!ok) { btn.disabled = false; btn.textContent = 'Try again'; err.textContent = 'That didn’t go through (check your connection). Please try again.'; return; }
+    q.innerHTML = '<div class="done"><h3>Thanks, ' + name.split(' ')[0].replace(/[<>&"]/g, '') + '!</h3><p>We’ll ' + (isMail ? 'email' : 'text or call') + ' you within one business day.</p></div>';
+  });
+})();
+
+// visitors from Facebook / Instagram (link tag ?from=fb… or a Facebook referrer): greet them and point to the quick request
+(() => {
+  const from = (new URLSearchParams(location.search).get('from') || '').toLowerCase();
+  const fb = /^(fb|facebook|ig|insta)/.test(from) || /facebook\.com|instagram\.com/.test(document.referrer);
+  const pill = document.getElementById('tbpill'), text = document.getElementById('tbtext'), link = document.getElementById('tblink');
+  if (!fb || !pill || !text || !link) return;
+  pill.textContent = 'Hi from ' + (/ig|insta/.test(from) || /instagram/.test(document.referrer) ? 'Instagram' : 'Facebook');
+  text.innerHTML = 'Your free live mockup takes <b>1–2 days</b>. Websites from <b>$549</b>.';
+  link.firstChild.textContent = 'Leave your number '; link.setAttribute('href', '#qq');
+})();

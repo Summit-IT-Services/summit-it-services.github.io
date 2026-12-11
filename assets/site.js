@@ -91,6 +91,21 @@ const L = (en, es) => (SIT_ES ? es : en);
   }
   const yr = $('#yr'); if (yr) yr.textContent = new Date().getFullYear();
 
+  // Cloudflare Turnstile: an invisible spam check run when a form is sent. If it cannot run, the request still goes through.
+  let tsId = null, tsDone = null;
+  window.SIT_TS = key => new Promise(res => {
+    let over = false; const fin = v => { if (!over) { over = true; res(v || ''); } };
+    if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) key = '1x00000000000000000000AA';   // Cloudflare's always-pass test key for local previews
+    if (!key || !window.turnstile) return fin('');
+    setTimeout(() => fin(''), 5000); tsDone = fin;
+    try {
+      if (tsId === null) { const box = document.createElement('div'); document.body.appendChild(box);
+        tsId = turnstile.render(box, { sitekey: key, execution: 'execute', language: L('en', 'es'), callback: t => tsDone && tsDone(t), 'error-callback': () => { tsDone && tsDone(''); return true; } }); }
+      else turnstile.reset(tsId);
+      turnstile.execute(tsId);
+    } catch (e) { fin(''); }
+  });
+
   // ---------------------------------------------------------------- quote form
   const f = $('#qf'); if (!f) return;
   const t0 = Date.now();
@@ -229,9 +244,10 @@ const L = (en, es) => (SIT_ES ? es : en);
       return;
     }
     // Never opens an email app. Dashboard first; the Sheet directly as the backup so a request is never lost.
+    const tok = await window.SIT_TS(f.dataset.ts);   // sent to the dashboard only, not to the Sheet backup
     let ok = false;
     for (let i = 0; i < 2 && !ok; i++) {
-      try { const r = await fetch(ep, { method: 'POST', body: new URLSearchParams(data) }); ok = r.ok && (await r.json()).status === 'ok'; }
+      try { const r = await fetch(ep, { method: 'POST', body: new URLSearchParams({ ...data, cf_token: tok }) }); ok = r.ok && (await r.json()).status === 'ok'; }
       catch (x) { await new Promise(r => setTimeout(r, 800)); }
     }
     for (let i = 0; i < 3 && backup && !ok; i++) {
@@ -316,9 +332,10 @@ const L = (en, es) => (SIT_ES ? es : en);
     const data = { name, email: isMail ? reach : '', phone: isMail ? '' : reach, contact_pref: isMail ? 'email' : 'text', message: need ? 'Quick request: ' + need : 'Quick request (call back)',
       heard: '', website_hp: fld('website_hp').value, t: String(Date.now() - t0), page: location.href, lang: L('en', 'es') };
     btn.disabled = true; btn.textContent = L('Sending…', 'Enviando…');
+    const tok = await window.SIT_TS(q.dataset.ts);
     let ok = false;
     for (let i = 0; i < 2 && !ok; i++) {
-      try { const r = await fetch(q.dataset.endpoint, { method: 'POST', body: new URLSearchParams(data) }); ok = r.ok && (await r.json()).status === 'ok'; }
+      try { const r = await fetch(q.dataset.endpoint, { method: 'POST', body: new URLSearchParams({ ...data, cf_token: tok }) }); ok = r.ok && (await r.json()).status === 'ok'; }
       catch (x) { await new Promise(r => setTimeout(r, 800)); }
     }
     for (let i = 0; i < 3 && q.dataset.backup && !ok; i++) {

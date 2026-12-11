@@ -18,6 +18,26 @@ const L = (en, es) => (SIT_ES ? es : en);
   // reveal on scroll
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }) : null;
   $$('.rv').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+  // cards in one grid arrive one after another, not all at once
+  $$('.rv').forEach(el => { const sib = [...el.parentElement.children].filter(c => c.classList.contains('rv')); const i = sib.indexOf(el); if (i > 0) el.style.transitionDelay = Math.min(i, 5) * 70 + 'ms'; });
+
+  // hero ridges + photo drift at different speeds; the How-it-works trail fills in gold as you scroll through it
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const heroEl = $('.hero'), trail = $('.trail'), marks = trail ? $$('.tmark', trail) : [];
+  let tick = false;
+  const frame = () => {
+    tick = false;
+    if (heroEl && !still) { const y = Math.min(scrollY, heroEl.offsetHeight); heroEl.style.setProperty('--sy', y + 'px'); }
+    if (trail && marks.length) {
+      const top = trail.getBoundingClientRect().top, c = marks.map(m => m.offsetTop + m.offsetHeight / 2 + m.parentElement.offsetTop);
+      const t0 = c[0], t1 = c[c.length - 1], reach = innerHeight * .62 - top;
+      const fill = still ? (reach > t0 ? t1 - t0 : 0) : Math.max(0, Math.min(t1, reach) - t0);
+      trail.style.setProperty('--t0', t0 + 'px'); trail.style.setProperty('--t1', t1 + 'px'); trail.style.setProperty('--tf', fill + 'px');
+      marks.forEach((m, i) => m.parentElement.classList.toggle('lit', c[i] <= t0 + fill + 1));
+    }
+  };
+  const ask = () => { if (!tick) { tick = true; requestAnimationFrame(frame); } };
+  addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); ask();
 
   // sample filters
   $$('.filters button').forEach(b => b.onclick = () => {

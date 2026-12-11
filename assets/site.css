@@ -381,3 +381,37 @@ html.lang-go-es .topbar .lang:before{transform:translateX(100%)}html.lang-go-en 
   .js .htext>*,.js .devices{animation:none}.js .hero h1 em{animation:none;background-size:100% .12em}
   .js h2.split .w>span{transform:none;transition:none}.topbar .lang:before{transition:none}}
 .topbar .lang{position:relative}@media (min-width:1260px){.topbar .lang{position:absolute}}
+
+/* ===================== v5 (12-11): pick-your-business switcher, phone swipe rows, sentence-case labels ===================== */
+.hshow{min-width:0}
+.picker{margin-top:26px}
+.pk-l{margin:0 0 10px;font-size:.95rem;color:#d3e3dd;font-weight:600}
+.pk-row{display:flex;flex-wrap:wrap;gap:8px}
+.pk{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.07);color:#eaf2ee;font:600 .88rem/1 var(--body);padding:10px 15px;border-radius:999px;cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .15s}
+.pk:hover{background:rgba(255,255,255,.14)}.pk:active{transform:scale(.97)}
+.pk[aria-pressed=true]{background:var(--aspen);border-color:var(--aspen);color:#1f1604}
+.pk.auto[aria-pressed=true]::after{content:"";position:absolute;left:0;bottom:0;height:3px;background:rgba(31,22,4,.35);animation:pkbar var(--pkt,4.5s) linear forwards}
+@keyframes pkbar{from{width:0}to{width:100%}}
+.pk-go{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;color:#fff;text-decoration:none;font-size:.98rem}
+.pk-go b{font-weight:700}.pk-go span{color:var(--aspen);font-weight:600}.pk-go:hover span{text-decoration:underline}.pk-go .ic{color:var(--aspen)}.pk-gl{display:inline-flex;align-items:center;gap:8px;font-style:normal;white-space:nowrap}
+.vp img.in{animation:pkin .55s cubic-bezier(.2,.7,.2,1) both}
+@keyframes pkin{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
+@media (max-width:900px){.pk-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px 6px}.pk-row::-webkit-scrollbar{display:none}.pk{flex:none}}
+/* phones: long grids become swipe rows, so the quote form is half the scrolling away */
+@media (max-width:760px){
+  .plans,.apps,.autos,.vfeat,.feats,.promises,.samples,.care{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:84%;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;
+    margin-inline:-20px;padding:6px 20px 16px;scroll-padding-inline:20px;scrollbar-width:none;overscroll-behavior-x:contain}
+  .samples::-webkit-scrollbar,.care::-webkit-scrollbar,.plans::-webkit-scrollbar,.apps::-webkit-scrollbar,.autos::-webkit-scrollbar,.vfeat::-webkit-scrollbar,.feats::-webkit-scrollbar,.promises::-webkit-scrollbar{display:none}
+  .samples>*,.care>*,.plans>*,.apps>*,.autos>*,.vfeat>*,.feats>*,.promises>*{scroll-snap-align:start}
+  .plans{padding-top:18px}.autos,.vfeat,.feats,.promises{grid-auto-columns:76%}
+  .works ul{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-20px;padding:0 20px 4px}.works ul::-webkit-scrollbar{display:none}.works li{flex:none}
+  .works .wrap{padding:12px 0;gap:8px}
+  .sec{padding:56px 0}
+}
+/* labels: plain sentence case instead of tracked all-caps; the ones that repeat the heading are hidden */
+.kicker{text-transform:none;letter-spacing:0;font-size:1rem;font-weight:600;margin-bottom:10px}
+#how .kicker,#faq .kicker{display:none}
+.wm small,.works .wrap>span,.plan .lp,.plan .badge,.topbar .pill{text-transform:none;letter-spacing:.01em}
+.wm small{font-size:.72rem}.works .wrap>span{font-size:.88rem}.plan .lp{font-size:.76rem}.topbar .pill{font-size:.78rem}
+@media (max-width:760px){.samples{grid-auto-columns:80%}.care{grid-auto-columns:78%}.wcard .feat{display:none}.moreline{margin-top:4px}}
+@media (max-width:760px){.subgrid>*,.box{min-width:0}.box .care{margin-inline:-24px;padding-inline:24px;scroll-padding-inline:24px}}

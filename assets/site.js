@@ -91,6 +91,30 @@ const L = (en, es) => (SIT_ES ? es : en);
   }
   const yr = $('#yr'); if (yr) yr.textContent = new Date().getFullYear();
 
+  // "Pick your business": a button swaps the laptop + phone to that kind of site. It plays through the types on its own
+  // (a bar fills inside the current button) until the visitor picks one, and pauses while the hero is off screen.
+  const pks = $$('.pk'), pkd = $('#pkd'), pkm = $('#pkm'), pkgo = $('.pk-go');
+  if (pks.length && pkd && pkm && pkgo) {
+    const base = (pkd.querySelector('img').getAttribute('src') || '').replace(/[^/]+$/, '');
+    const swap = (vp, src) => { const im = new Image(); im.alt = ''; im.className = 'in'; im.src = src;
+      im.onload = () => { vp.appendChild(im); setTimeout(() => [...vp.querySelectorAll('img')].slice(0, -1).forEach(x => x.remove()), 600); }; };
+    let cur = 0, timer = null, auto = !still;
+    const show = (i, user) => {
+      cur = i; const b = pks[i], slug = b.dataset.slug;
+      pks.forEach(x => { x.setAttribute('aria-pressed', x === b); x.classList.toggle('auto', auto && x === b); });
+      swap(pkd, base + slug + '.webp'); swap(pkm, base + slug + '_m.webp');
+      pkgo.href = '/' + slug + '/'; pkgo.querySelector('b').textContent = b.dataset.name;
+      if (user) b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: still ? 'auto' : 'smooth' });
+    };
+    const AUTO_MS = 4500;
+    const tick = () => { clearTimeout(timer); if (!auto) return; timer = setTimeout(() => { show((cur + 1) % pks.length); tick(); }, AUTO_MS); };
+    pks.forEach((b, i) => b.addEventListener('click', () => { auto = false; clearTimeout(timer); show(i, true); }));
+    // preload the next pictures so each swap is instant
+    pks.forEach(b => { new Image().src = base + b.dataset.slug + '.webp'; new Image().src = base + b.dataset.slug + '_m.webp'; });
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => { if (!auto) return; if (e.isIntersecting) { show(cur); tick(); } else clearTimeout(timer); })).observe($('.hero'));
+    else tick();
+  }
+
   // Cloudflare Turnstile: an invisible spam check run when a form is sent. If it cannot run, the request still goes through.
   let tsId = null, tsDone = null;
   window.SIT_TS = key => new Promise(res => {

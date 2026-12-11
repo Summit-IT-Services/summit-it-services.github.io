@@ -287,5 +287,7 @@ const L = (en, es) => (SIT_ES ? es : en);
   if (!fb || !pill || !text || !link) return;
   pill.textContent = L('Hi from ', 'Hola desde ') + (/ig|insta/.test(from) || /instagram/.test(document.referrer) ? 'Instagram' : 'Facebook');
   text.innerHTML = L('Your free live mockup takes <b>1–2 days</b>. Websites from <b>$549</b>.', 'Tu diseño de muestra gratis toma <b>1–2 días</b>. Sitios web desde <b>$549</b>.');
-  link.firstChild.textContent = L('Leave your number ', 'Deja tu número '); link.setAttribute('href', '#qq');
+  const tel = document.querySelector('a.tel[data-show]');   // Spanish page: the call/text line instead of the form
+  if (SIT_ES && tel) { link.firstChild.textContent = 'Llama o escribe: ' + tel.dataset.show + ' '; link.setAttribute('href', tel.getAttribute('href')); }
+  else { link.firstChild.textContent = L('Leave your number ', 'Deja tu número '); link.setAttribute('href', '#qq'); }
 })();

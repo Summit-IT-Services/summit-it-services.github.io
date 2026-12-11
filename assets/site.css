@@ -299,3 +299,6 @@ h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
 .links a,.navin .btn.sm{white-space:nowrap}
 @media (max-width:1120px){html[lang=es] .links{display:none;position:absolute;top:66px;left:0;right:0;flex-direction:column;background:#fff;padding:10px 20px 18px;border-bottom:1px solid var(--line);box-shadow:var(--sh)}html[lang=es] .links.open{display:flex}html[lang=es] .links a{padding:12px 8px;font-size:1.02rem}html[lang=es] .burger{display:block}html[lang=es] .navin .btn.sm{display:none}}
 @media (min-width:1121px) and (max-width:1240px){html[lang=es] .links a{padding:8px 8px;font-size:.9rem}html[lang=es] .navin{gap:16px}}
+/* Spanish phone line (/es/): tap-to-call links; the sticky phone bar holds Call + Quote side by side */
+a.tel{white-space:nowrap}.quicklink.tel{display:inline-flex;align-items:center;gap:7px}
+@media (max-width:760px){.mcta.two{display:flex;gap:10px}.mcta.two .btn{width:auto;flex:1 1 0;justify-content:center}.mcta.two .btn.tel{flex:0 0 auto;padding:15px 20px}}

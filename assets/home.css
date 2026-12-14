@@ -237,3 +237,4 @@ body.v3{--head:"SitDot","Overpass",system-ui,sans-serif;--body:"SitDot","Overpas
 .slist .si .ic{width:26px;height:26px}
 @media (max-width:640px){.slist .si .ic{width:22px;height:22px}}
 .v3 #suite{position:relative;background:#fff}
+@media (min-width:1001px){.v3 .clients{grid-template-columns:repeat(3,1fr);gap:22px}.v3 .clients .wbody h3{font-size:1.2rem}}

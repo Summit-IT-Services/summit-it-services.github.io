@@ -160,4 +160,14 @@
     };
     bill.addEventListener('input', run); yrs.addEventListener('input', run); run();
   }
+
+  // common sets: fill the quote form with the set's pieces, then show the estimate (site.js SIT_ADD)
+  $$('[data-set]').forEach(a => a.addEventListener('click', ev => {
+    const box = $('.quote');
+    if (!window.SIT_ADD || !box) return;          // without the form script the link still jumps to #quote
+    ev.preventDefault();
+    window.SIT_ADD(a.dataset.set.split(','), true);
+    const nav = $('.nav'), y = box.getBoundingClientRect().top + scrollY - (nav ? nav.offsetHeight : 0) - 16;
+    window.scrollTo({ top: y, behavior: still ? 'auto' : 'smooth' });
+  }));
 })();

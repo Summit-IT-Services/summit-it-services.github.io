@@ -167,7 +167,8 @@ const L = (en, es) => (SIT_ES ? es : en);
         if (pages === '6-10') { lines.push(['6–10 pages', 349]); ours += 349; d0 += 3; d1 += 5; }
         if (pages === '10+') { lines.push(['10+ pages', 749]); ours += 749; d0 += 5; d1 += 10; }
       }
-      if (ft.includes('spanish')) { lines.push(['Spanish version', 249]); ours += 249; d0 += 2; d1 += 4; }
+      // apps come in English and Spanish as standard (home page, 'Built in'), so only sites pay for the Spanish version
+      if (ft.includes('spanish') && k !== 'app') { lines.push(['Spanish version', 249]); ours += 249; d0 += 2; d1 += 4; }
       if (content === 'help') { lines.push(['Writing + photo help', 199]); ours += 199; d0 += 3; d1 += 5; }
     }
     if (sv.includes('automation')) {
@@ -181,7 +182,21 @@ const L = (en, es) => (SIT_ES ? es : en);
     if (!lines.length && care) return { careOnly: true };
     if (!lines.length) return null;
     const span = (d, w) => d1 <= 8 ? (d0 === d1 ? d0 + ' ' + d : d0 + '–' + d1 + ' ' + d) : Math.max(1, Math.round(d0 / 7)) + '–' + Math.ceil(d1 / 7) + ' ' + w;
-    return { lines, ours, lo, hi, time: span('days', 'weeks'), time_es: span('días', 'semanas'), care, video };
+    const tier = siteWanted ? (sv.includes('app') || ft.includes('logins') ? 'app' : 'site') : '';
+    return { lines, ours, lo, hi, time: span('days', 'weeks'), time_es: span('días', 'semanas'), care, video, tier, sv, ft };
+  }
+
+  // 12-14 upsell: up to two things people often add to what they picked, each one tap (ticks the matching box in the form)
+  function bumps(e) {
+    const out = [], has = s => e.sv.includes(s);
+    if (e.tier && !has('gbp')) out.push(['gbp', L('Google Maps listing', 'Ficha en Google Maps'), '+$129', L('Most local searches end on the map.', 'La mayoría de las búsquedas locales terminan en el mapa.')]);
+    if (e.tier === 'app' && !has('automation')) out.push(['automation', L('An automation', 'Una automatización'), '+$249', L('For example, a Monday report by email.', 'Por ejemplo, un reporte por correo cada lunes.')]);
+    if (e.tier === 'site' && !e.ft.includes('spanish')) out.push(['f:spanish', L('Spanish version', 'Versión en español'), '+$249', L('For Spanish-speaking customers and staff.', 'Para clientes y personal que hablan español.')]);
+    if (!e.tier && has('automation') && !has('gbp')) out.push(['gbp', L('Google Maps listing', 'Ficha en Google Maps'), '+$129', L('Most local searches end on the map.', 'La mayoría de las búsquedas locales terminan en el mapa.')]);
+    if (!e.care) out.push(['care', L('Care plan', 'Plan de soporte'), e.tier === 'app' ? L('$39/mo', '$39/mes') : L('from $29/mo', 'desde $29/mes'), L('Updates, backups and small changes. Cancel any time.', 'Actualizaciones, copias de seguridad y cambios pequeños. Cancela cuando quieras.')]);
+    if (!out.length) return '';
+    return '<div class="bumps"><p>' + L('Often added', 'Lo que más se suma') + '</p>' + out.slice(0, 2).map(b =>
+      '<button type="button" class="bump" data-add="' + b[0] + '"><span class="bpl" aria-hidden="true">+</span><span><b>' + b[1] + '</b><small>' + b[3] + '</small></span><em>' + b[2] + '</em></button>').join('') + '</div>';
   }
 
   const out = $('#est');
@@ -205,13 +220,26 @@ const L = (en, es) => (SIT_ES ? es : en);
       '<div class="row"><span>' + L('Our estimate', 'Nuestro estimado') + '</span><b><span class="big">' + L('from ', 'desde ') + money(e.ours) + '</span>' + (save >= 10 ? '<br><span class="save">' + L('about ' + save + '% under the typical low end', 'cerca de ' + save + '% menos que el precio típico más bajo') + '</span>' : '') + '</b></div>' +
       '<div class="row"><span>' + L('Estimated timeline', 'Tiempo estimado') + '</span><b>' + L(e.time, e.time_es) + '</b></div>' +
       '<ul class="lines">' + e.lines.map(l => '<li><span>' + L(l[0], LINE_ES[l[0]] || l[0]) + '</span><span>' + money(l[1]) + '</span></li>').join('') + (e.video ? '<li><span>' + vid + '</span><span>' + L('quoted after the chat', 'precio tras la charla') + '</span></li>' : '') + '</ul>' +
+      bumps(e) +
       '<div class="sup"><b style="color:#fff">' + L('Support after launch:', 'Soporte después del lanzamiento:') + '</b> ' +
+      (e.care && e.tier === 'app' ? L('30 days of free fixes. Then your app care plan, $39/mo per app.', '30 días de arreglos gratis. Después, tu plan de soporte para la app, $39/mes por app.') :
       L('30 days of free fixes. Then ' + (e.care ? 'your care plan from $29/mo (typical $75–200/mo).' : 'an optional care plan from $29/mo, or pay only when you need a change.'),
-        '30 días de arreglos gratis. Después, ' + (e.care ? 'tu plan de soporte desde $29/mes (lo típico es $75–200/mes).' : 'un plan de soporte opcional desde $29/mes, o pagas solo cuando necesites un cambio.')) + '</div>' +
+        '30 días de arreglos gratis. Después, ' + (e.care ? 'tu plan de soporte desde $29/mes (lo típico es $75–200/mes).' : 'un plan de soporte opcional desde $29/mes, o pagas solo cuando necesites un cambio.'))) + '</div>' +
       '<p class="fine">' + L('An estimate, not a bill. After a free chat and a free mockup you get a fixed price in writing, and you pay nothing until you approve it.',
         'Es un estimado, no una factura. Después de una charla y un diseño de muestra gratis recibes un precio fijo por escrito, y no pagas nada hasta que lo apruebes.') + '</p>';
   }
   f.addEventListener('change', render); f.addEventListener('input', render); render();
+  // tick a box from outside the current step (estimate add-ons, the "sets" on the home page); keys: service value or f:<feature>
+  window.SIT_ADD = (keys, only) => {
+    if (only) $$('[name="services"]', f).forEach(i => { i.checked = false; });
+    keys.forEach(k => { const [n, v] = k.startsWith('f:') ? ['features', k.slice(2)] : ['services', k];
+      const i = f.querySelector('[name="' + n + '"][value="' + v + '"]'); if (i) i.checked = true; });
+    if (only && f.elements.autos) f.elements.autos.value = '1';
+    f.dispatchEvent(new Event('change'));
+    const box = out.closest('.est'); if (box) { box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); }
+  };
+  out.addEventListener('click', ev => { const b = ev.target.closest('.bump'); if (!b) return; SIT_ADD([b.dataset.add]);
+    const nb = out.querySelector('.bump') || out; nb.focus && nb.focus({ preventScroll: true }); });
 
   // show the automation count only when automation is picked
   const autoRow = $('#autoRow');
